@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import {TextField, Button }from '@mui/material';
+// import {Input} from '@mui/base';
 
-import "../styles/videoComponent.css";
+import styles from "../styles/videoComponent.module.css";
 
 const server_url = "http://localhost:8000";
 
@@ -334,17 +336,29 @@ export default function VideoMeetComponent() {
                             <video ref={localVideoRef} autoPlay muted></video>
                         </div>
 
-                    </div> : <>
+                    </div> : 
 
-                        <video ref={localVideoRef} autoPlay muted></video>
+                        <div className={styles.meetVideoContainer}>
+                            <video className={styles.meetUserVideo} ref={localVideoRef} autoPlay muted></video>
 
-                        {videos.map((video)=>(
-                            <div key={video.socketId}>
+                            {videos.map((video)=>(
+                                <div key={video.socketId}>
+                                    <h2>{video.socketId}</h2>
 
-                            </div>
-                        ))}
-                    
-                    </>
+                                    <video 
+                                    data-socket={video.socketId}
+                                    ref={ref => {
+                                        if(ref && video.stream) {
+                                            ref.srcObject = video.stream;
+                                        }
+                                    }}
+                                    autoPlay
+                                    >
+
+                                    </video>
+                                </div>
+                            ))}
+                        </div>
             }
 
         </div>

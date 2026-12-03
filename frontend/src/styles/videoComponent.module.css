@@ -1,0 +1,9 @@
+.meetVideoContainer {
+    position: relative;
+}
+
+.meetVideoContainer > .meetUserVideo {
+    position: absolute;
+    bottom: 0;
+    height: 200px;
+}
