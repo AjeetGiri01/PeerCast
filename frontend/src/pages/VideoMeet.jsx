@@ -38,7 +38,7 @@ export default function VideoMeetComponent() {
 
     let [screen, setScreen] = useState();
 
-    let [showModal, setModal] = useState();
+    let [showModal, setModal] = useState(true);
 
     let [screenAvailable, setScreenAvailable] = useState();
 
@@ -336,6 +336,71 @@ export default function VideoMeetComponent() {
         setAudio(!audio);
     }
 
+    let getDisplayMediaSuccess = (stream) => {
+        try {
+            window.localStream.getTracks().forEach(track => track.stop())
+        } catch (e) {console.log(e)}
+
+        window.localStream = stream;
+        localVideoRef.current.srcObject = stream;
+
+        for(let id in connections) {
+            if(id === socketIdRef.current) continue;
+
+            connections[id].addStream(window.localStream)
+            connections[id].createOffer().then((description)=>[
+                connections[id].setLocalDescription(description)
+                .then(()=> {
+                    socketRef.current.emit("signal", id, JSON.stringify({"sdp": connections[id].localDescription}))
+                })
+                .catch(e => console.log(e))
+            ])
+        }
+
+        stream.getTracks().forEach(track => track.onended = () => {
+            setScreen(false);
+
+            try {
+                let tracks = localVideoRef.current.srcObject.getTracks()
+                tracks.forEach(track => track.stop())
+            } catch (e) {console.log(e)}
+
+            //todo BlackSilence
+
+            let blackSilence = ( ...args) => new MediaStream([black(...args), silence()]);
+            window.localStream = blackSilence();
+            localVideoRef.current.srcObject = window.localStream;
+
+            getUserMedia();
+        })
+    }
+
+    let getDisplayMedia = () => {
+        if(screen) {
+            if(navigator.mediaDevices.getDisplayMedia) {
+                navigator.mediaDevices.getDisplayMedia({video: true, audio: true})
+                .then(getDisplayMediaSuccess)
+                .then((stream)=>{})
+                .catch((e) => console.log(e))
+
+            }
+        }
+    }
+
+    useEffect(() => {
+        if(screen !== undefined) {
+            getDisplayMedia();
+        }
+    }, [screen])
+
+    let handleScreen = () => {
+        setScreen(!screen)
+    }
+
+    let sendMessage = () => {
+        
+    }
+
     return (
         <div>
             
@@ -355,6 +420,19 @@ export default function VideoMeetComponent() {
 
                         <div className={styles.meetVideoContainer}>
 
+                            {showModal ? <div className={styles.chatRoom}>
+                                
+                                <div className={styles.chatContainer}>
+                                    <h1>Chat</h1>
+
+                                    <div className={styles.chattingArea}>
+                                        <TextField id="outlined-basic" label="Enter your chat" variant="outlined" />
+                                        <Button variant='contained' onClick={sendMessage}>Send</Button>
+                                    </div>
+
+                                </div>
+                            </div> : <></>}
+
                             <div className={styles.buttonContainers}>
                                 <IconButton onClick={handleVideo} style={{color: "white"}}>
                                     {(video === true) ? <VideocamIcon /> : <VideocamOffIcon />}
@@ -367,12 +445,12 @@ export default function VideoMeetComponent() {
                                 </IconButton>
 
                                 {screenAvailable === true ? 
-                                <IconButton style={{color: "white"}}>
+                                <IconButton onClick={handleScreen} style={{color: "white"}}>
                                     {screen === true ? <ScreenShareIcon /> : <StopScreenShareIcon />}
                                 </IconButton> : <></>}
 
                                 <Badge badgeContent={newMessages} max={999} color="secondary">
-                                    <IconButton style={{color: "white"}}>
+                                    <IconButton onClick={() => setModal(!showModal)} style={{color: "white"}}>
                                         <ChatIcon />
                                     </IconButton>
                                 </Badge>
